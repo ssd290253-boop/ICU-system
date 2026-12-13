@@ -1,0 +1,21 @@
+4
+1 1001 45 101
+"Omar Hassan" "Male" "Respiratory Problem"
+1
+"2026-12-09 22:30:37" 37 85 98 120
+0
+2 1002 60 102
+"Mona Ahmed" "Female" "Heart Condition"
+1
+"2026-12-09 22:30:37" 38.5 115 89 145
+0
+3 1003 35 103
+"Ali Mahmoud" "Male" "Post Surgery"
+1
+"2026-12-09 22:30:37" 36.8 75 97 115
+0
+4 1004 50 104
+"Nour Samir" "Female" "General Monitoring"
+1
+"2026-12-09 22:30:37" 37.2 90 96 118
+0
