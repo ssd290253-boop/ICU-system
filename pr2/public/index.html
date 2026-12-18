@@ -1,0 +1,1224 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ICU Patient Monitor</title>
+
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --navy: #102a43;
+      --blue: #3157d5;
+      --cyan: #11b7c9;
+      --text: #172b4d;
+      --muted: #718096;
+      --line: #e1e8f0;
+      --red: #e11d48;
+      --red-bg: #fff1f2;
+      --amber: #d97706;
+      --amber-bg: #fff7ed;
+      --green: #16805b;
+      --green-bg: #ecfdf5;
+      --shadow: 0 12px 30px rgba(23, 43, 77, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: Inter, Segoe UI, Roboto, Arial, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      color: var(--text);
+      background: linear-gradient(180deg, #eaf4ff 0, #f7f9fc 280px);
+      padding-bottom: 35px;
+    }
+
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .hidden { display: none !important; }
+
+    .gate {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background: rgba(11, 31, 51, 0.75);
+      backdrop-filter: blur(8px);
+    }
+
+    .gate-box {
+      width: min(530px, 100%);
+      padding: 34px;
+      border-radius: 28px;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.98);
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.25);
+    }
+
+    .brand {
+      width: 66px;
+      height: 66px;
+      display: grid;
+      place-items: center;
+      margin: 0 auto 15px;
+      border-radius: 20px;
+      color: #fff;
+      font-size: 31px;
+      background: linear-gradient(135deg, var(--blue), var(--cyan));
+      box-shadow: 0 12px 25px rgba(37, 99, 235, 0.3);
+    }
+
+    .gate h1 { margin: 0; color: var(--navy); font-size: 27px; }
+    .gate p { margin: 8px 0 25px; color: var(--muted); font-size: 14px; }
+
+    .role-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .role-card {
+      padding: 22px 12px;
+      border: 2px solid var(--line);
+      border-radius: 20px;
+      color: var(--navy);
+      background: #f9fbff;
+      transition: 0.2s;
+    }
+
+    .role-card:hover,
+    .role-card:focus {
+      border-color: var(--blue);
+      background: #eff6ff;
+      transform: translateY(-4px);
+      box-shadow: 0 15px 25px rgba(37, 99, 235, 0.16);
+      outline: 0;
+    }
+
+    .role-icon { display: block; margin-bottom: 8px; font-size: 36px; }
+    .role-name { display: block; font-weight: 800; font-size: 16px; }
+    .role-help { display: block; margin-top: 5px; color: var(--muted); font-size: 11px; }
+
+    .confirm-box { width: min(400px, 100%); padding: 28px 22px; }
+    .confirm-icon { font-size: 38px; margin-bottom: 8px; }
+    .confirm-box h2 { margin: 0; color: var(--navy); font-size: 20px; }
+    .confirm-box p { margin: 10px 0 20px; color: var(--muted); font-size: 13px; line-height: 1.6; }
+    .confirm-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .confirm-actions .btn { padding: 12px; font-size: 13px; }
+    .danger-solid { color: #fff; background: linear-gradient(135deg, #e11d48, #be123c); box-shadow: 0 7px 14px rgba(225, 29, 72, 0.25); }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px max(18px, calc((100% - 780px) / 2));
+      color: #fff;
+      background: linear-gradient(110deg, #102a43, #164e63);
+      box-shadow: 0 5px 18px rgba(16, 42, 67, 0.18);
+    }
+
+    .title { font-size: 17px; font-weight: 800; }
+    .subtitle { margin-top: 3px; color: #c9e2ee; font-size: 11px; }
+
+    .switch-btn {
+      padding: 8px 13px;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 999px;
+      color: #fff;
+      background: rgba(255, 255, 255, 0.12);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .switch-btn:hover { background: rgba(255, 255, 255, 0.22); }
+
+    .net-banner {
+      position: sticky;
+      top: 58px;
+      z-index: 19;
+      padding: 8px 14px;
+      text-align: center;
+      color: #9f1239;
+      background: #ffe4e9;
+      border-bottom: 1px solid #fecdd3;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .wrap { max-width: 780px; margin: 22px auto 0; padding: 0 16px; }
+
+    .role-note {
+      margin-bottom: 14px;
+      padding: 11px 14px;
+      border-radius: 14px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid #cfe0ff;
+      color: var(--blue);
+      background: #f0f5ff;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 9px;
+      margin-bottom: 14px;
+    }
+
+    .stat {
+      padding: 13px 7px;
+      text-align: center;
+      border: 1px solid var(--line);
+      border-radius: 17px;
+      background: var(--card);
+      box-shadow: var(--shadow);
+    }
+
+    .stat span { display: block; color: var(--muted); font-size: 10px; font-weight: 700; }
+    .stat b { display: block; margin-top: 4px; font-size: 22px; }
+
+    .available { color: var(--green); }
+    .occupied { color: var(--blue); }
+    .critical { color: var(--red); }
+
+    .card {
+      margin-bottom: 14px;
+      padding: 17px;
+      border: 1px solid var(--line);
+      border-radius: 19px;
+      background: var(--card);
+      box-shadow: var(--shadow);
+    }
+
+    .bed-summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      padding: 14px 16px;
+      border: 1px solid #ccefe5;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #f0fdf9, #f7fffd);
+    }
+
+    .bed-summary-title { color: var(--green); font-size: 13px; font-weight: 800; }
+    .bed-summary-count { display: block; margin-top: 3px; color: var(--text); font-size: 11px; font-weight: 600; }
+
+    .bed-numbers { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+
+    .bed-number {
+      min-width: 42px;
+      padding: 6px 8px;
+      border-radius: 9px;
+      color: var(--green);
+      background: #d9f7ed;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .no-beds { color: var(--red); background: var(--red-bg); }
+
+    .section-head,
+    .list-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 13px;
+    }
+
+    .section-head strong,
+    .list-head h2 { font-size: 16px; }
+
+    .section-head span,
+    .list-head small { color: var(--muted); font-size: 11px; }
+
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .full { grid-column: 1 / -1; }
+
+    label { display: block; margin-bottom: 4px; color: var(--muted); font-size: 11px; font-weight: 700; }
+
+    .hint { margin-top: 4px; color: var(--green); font-size: 10px; font-weight: 700; }
+
+    input, select {
+      width: 100%;
+      padding: 10px 11px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      outline: 0;
+      color: var(--text);
+      background: #f9fbfd;
+      font-size: 13px;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+
+    .btn {
+      border: 0;
+      border-radius: 11px;
+      padding: 9px 13px;
+      font-size: 12px;
+      font-weight: 800;
+      transition: 0.2s;
+    }
+
+    .btn:hover:not(:disabled) { transform: translateY(-1px); }
+
+    .primary {
+      color: #fff;
+      background: linear-gradient(135deg, var(--blue), #1d4ed8);
+      box-shadow: 0 7px 14px rgba(37, 99, 235, 0.2);
+    }
+
+    .soft { color: var(--navy); background: #edf3ff; }
+    .danger { color: var(--red); background: var(--red-bg); }
+    .full-btn { width: 100%; padding: 11px; }
+
+    .message { min-height: 17px; margin-top: 8px; color: var(--red); font-size: 12px; font-weight: 700; }
+    .message.ok { color: var(--green); }
+
+    .list-head { flex-wrap: wrap; margin: 20px 0 10px; }
+    .list-head h2 { margin: 0; }
+
+    .search { flex: 1; max-width: 250px; margin-left: auto; }
+
+    .filters { display: flex; gap: 6px; width: 100%; margin-top: 3px; }
+
+    .filter {
+      padding: 7px 11px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--muted);
+      background: #fff;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .filter.active, .filter:hover { border-color: var(--blue); color: var(--blue); background: #f0f4ff; }
+
+    .patient { animation: rise 0.3s ease both; }
+
+    .patient-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .patient-name { font-weight: 800; }
+    .patient-sub { margin-top: 5px; color: var(--muted); font-size: 12px; }
+    .patient-sub .pending { color: var(--amber); font-weight: 700; }
+    .patient-updated { margin-top: 4px; color: #a0aec0; font-size: 10px; }
+
+    .badge { padding: 5px 10px; border-radius: 999px; font-size: 10px; font-weight: 800; }
+
+    .CRITICAL { color: var(--red); background: var(--red-bg); }
+    .WARNING { color: var(--amber); background: var(--amber-bg); }
+    .NORMAL { color: var(--green); background: var(--green-bg); }
+
+    .critical-alert {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin-left: 6px;
+      color: var(--red);
+      font-size: 10px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .alert-lamp {
+      width: 8px;
+      height: 8px;
+      display: inline-block;
+      flex: 0 0 auto;
+      border-radius: 50%;
+      background: #ef1748;
+      box-shadow: 0 0 0 4px rgba(239, 23, 72, 0.12), 0 0 12px rgba(239, 23, 72, 0.9);
+      animation: pulse-alert 1.15s ease-in-out infinite;
+    }
+
+    .live-alert {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 70;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      max-width: calc(100% - 40px);
+      padding: 13px 16px;
+      border: 1px solid #fecdd3;
+      border-radius: 14px;
+      color: #9f1239;
+      background: #fff1f2;
+      box-shadow: 0 12px 30px rgba(159, 18, 57, 0.18);
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1.6;
+      animation: toast-in 0.25s ease both;
+    }
+
+    .live-alert.ok {
+      border-color: #b7ebd5;
+      color: #0f6a49;
+      background: #ecfdf5;
+      box-shadow: 0 12px 30px rgba(22, 128, 91, 0.18);
+    }
+
+    .live-alert.ok .alert-lamp {
+      background: #16a37a;
+      box-shadow: 0 0 0 4px rgba(22, 163, 122, 0.14), 0 0 12px rgba(22, 163, 122, 0.7);
+      animation: none;
+    }
+
+    .vitals { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-top: 12px; }
+
+    .vital {
+      padding: 8px 4px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      text-align: center;
+      background: #fbfcff;
+      font-size: 12px;
+    }
+
+    .vital span { display: block; margin-bottom: 2px; color: var(--muted); font-size: 10px; }
+
+    .actions { display: flex; gap: 8px; margin-top: 11px; }
+
+    .edit { display: none; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); }
+    .edit.open { display: block; }
+
+    .empty {
+      padding: 28px;
+      text-align: center;
+      color: var(--muted);
+      border: 1px dashed #cbd5e1;
+      border-radius: 16px;
+      background: #fbfdff;
+    }
+
+    footer { text-align: center; margin-top: 25px; color: var(--muted); font-size: 11px; }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: none; }
+    }
+
+    @keyframes pulse-alert {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.75); }
+    }
+
+    @keyframes toast-in {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: none; }
+    }
+
+    @media (max-width: 600px) {
+      .gate-box { padding: 26px 18px; }
+      .gate h1 { font-size: 23px; }
+      .role-grid { gap: 9px; }
+      .role-card { padding: 17px 7px; }
+      .topbar { padding: 12px 14px; }
+      .net-banner { top: 54px; }
+      .title { font-size: 15px; }
+      .switch-btn { padding: 7px 10px; font-size: 11px; }
+      .stats { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+      .stat { padding: 10px 4px; }
+      .stat b { font-size: 19px; }
+      .wrap { margin-top: 15px; padding: 0 12px; }
+      .search { width: 100%; max-width: none; flex-basis: 100%; margin-left: 0; }
+      .filters { overflow-x: auto; padding-bottom: 3px; }
+      .filter { flex: 0 0 auto; }
+      .patient-head { align-items: flex-start; }
+      .patient-name { font-size: 13px; }
+      .badge { flex: 0 0 auto; }
+      .critical-alert { display: flex; margin: 7px 0 0; }
+      .vitals { gap: 4px; }
+      .vital { padding: 7px 2px; font-size: 11px; }
+      .grid { gap: 8px; }
+      .bed-summary { align-items: flex-start; flex-direction: column; }
+      .bed-numbers { justify-content: flex-start; }
+      .live-alert { right: 12px; bottom: 12px; max-width: calc(100% - 24px); }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Role gate -->
+  <div id="gate" class="gate">
+    <div class="gate-box">
+      <div class="brand">✚</div>
+
+      <h1>Welcome to ICU Monitor</h1>
+      <p>Please choose how you are entering the system.</p>
+
+      <div class="role-grid">
+        <button class="role-card" id="doctorBtn" type="button">
+          <span class="role-icon">🩺</span>
+          <span class="role-name">Doctor</span>
+          <span class="role-help">View readings and write diagnosis</span>
+        </button>
+
+        <button class="role-card" id="nurseBtn" type="button">
+          <span class="role-icon">👩‍⚕️</span>
+          <span class="role-name">Nurse</span>
+          <span class="role-help">Add patients and update vitals</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Discharge confirmation -->
+  <div id="confirmGate" class="gate hidden">
+    <div class="gate-box confirm-box">
+      <div class="confirm-icon">🛏️</div>
+      <h2>Discharge patient?</h2>
+      <p id="confirmText"></p>
+      <div class="confirm-actions">
+        <button class="btn soft" id="confirmNo" type="button">Cancel</button>
+        <button class="btn danger-solid" id="confirmYes" type="button">Discharge</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="liveAlert" class="live-alert hidden" role="alert"></div>
+
+  <nav class="topbar">
+    <div>
+      <div class="title">ICU Patient Monitor</div>
+      <div class="subtitle" id="roleLabel">Please choose a role</div>
+    </div>
+
+    <button class="switch-btn" id="switchBtn" type="button">Switch Role</button>
+  </nav>
+
+  <div id="netBanner" class="net-banner hidden">
+    ⚠ Cannot reach the server. Showing the last data — retrying...
+  </div>
+
+  <main class="wrap">
+    <div class="role-note" id="roleNote"></div>
+
+    <section class="stats">
+      <div class="stat"><span>Total Patients</span><b id="totalPatients">0</b></div>
+      <div class="stat"><span>Total Beds</span><b id="totalBeds">6</b></div>
+      <div class="stat"><span>Available Beds</span><b id="availableBeds" class="available">0</b></div>
+      <div class="stat"><span>Occupied Beds</span><b id="occupiedBeds" class="occupied">0</b></div>
+      <div class="stat"><span>Critical</span><b id="criticalPatients" class="critical">0</b></div>
+    </section>
+
+    <section class="bed-summary">
+      <div>
+        <div class="bed-summary-title">Available Bed Numbers</div>
+        <span class="bed-summary-count" id="availableBedText">0 beds available</span>
+      </div>
+      <div class="bed-numbers" id="availableBedNumbers"></div>
+    </section>
+
+    <!-- Nurse only -->
+    <section class="card" id="addCard">
+      <div class="section-head">
+        <strong>Add New Patient</strong>
+        <span>Enter patient details and current vital signs</span>
+      </div>
+
+      <div class="grid">
+        <div>
+          <label for="patientId">Patient ID</label>
+          <input id="patientId" type="number" min="1" placeholder="Example: 3" />
+          <div class="hint" id="idHint"></div>
+        </div>
+
+        <div>
+          <label for="age">Age</label>
+          <input id="age" type="number" min="1" max="130" placeholder="40" />
+        </div>
+
+        <div class="full">
+          <label for="name">Patient Name</label>
+          <input id="name" type="text" placeholder="Patient name" />
+        </div>
+
+        <div class="full">
+          <label for="bed">Bed</label>
+          <select id="bed"></select>
+        </div>
+
+        <div>
+          <label for="temperature">Temperature °C</label>
+          <input id="temperature" type="number" step="0.1" value="37" />
+        </div>
+
+        <div>
+          <label for="heartRate">Heart Rate BPM</label>
+          <input id="heartRate" type="number" value="80" />
+        </div>
+
+        <div>
+          <label for="oxygen">SpO2 %</label>
+          <input id="oxygen" type="number" value="98" />
+        </div>
+
+        <div>
+          <label for="bloodPressure">Blood Pressure</label>
+          <input id="bloodPressure" type="number" value="120" />
+        </div>
+      </div>
+
+      <button class="btn primary full-btn" id="addBtn" type="button" style="margin-top: 11px;">
+        Add Patient
+      </button>
+
+      <div id="message" class="message"></div>
+    </section>
+
+    <div class="list-head">
+      <h2>Patient List</h2>
+      <small id="resultCount"></small>
+
+      <input class="search" id="search" type="search" placeholder="Search by name or diagnosis..." />
+
+      <div class="filters">
+        <button class="filter active" data-filter="ALL" type="button">All</button>
+        <button class="filter" data-filter="CRITICAL" type="button">Critical</button>
+        <button class="filter" data-filter="WARNING" type="button">Warning</button>
+        <button class="filter" data-filter="NORMAL" type="button">Normal</button>
+      </div>
+    </div>
+
+    <section id="patientList"><div class="empty">Loading patients...</div></section>
+  </main>
+
+  <footer>ICU Care • Beds 101–106</footer>
+
+  <script>
+    const BEDS = [101, 102, 103, 104, 105, 106];
+    const ROLE_KEY = "icu-role";
+    const POLL_MS = 4000;
+
+    let patients = [];
+    let lastJson = null;      // last data received from the server
+    let loaded = false;
+    let role = "";
+    let activeFilter = "ALL";
+    let alertTimer = null;
+    let pendingDischargeId = null;
+    const openEdits = new Set();
+
+    try { role = localStorage.getItem(ROLE_KEY) || ""; } catch (e) {}
+
+    const $ = id => document.getElementById(id);
+
+    /* ---------- Server ---------- */
+
+    async function api(method, url, body) {
+      let res;
+      try {
+        res = await fetch(url, {
+          method,
+          headers: { "Content-Type": "application/json", "X-Role": role },
+          body: body ? JSON.stringify(body) : undefined
+        });
+      } catch (e) {
+        throw new Error("Cannot reach the server. Check your connection.");
+      }
+
+      let data = {};
+      try { data = await res.json(); } catch (e) {}
+
+      if (!res.ok) throw new Error(data.error || "Request failed.");
+      return data;
+    }
+
+    function setOnline(ok) {
+      $("netBanner").classList.toggle("hidden", ok);
+    }
+
+    // Loads the latest patients from the database.
+    // announce: show an alert if someone else made a patient critical.
+    // force: redraw the list even if an edit panel is open.
+    async function syncPatients(options = {}) {
+      if (role !== "Doctor" && role !== "Nurse") return;
+
+      try {
+        const data = await api("GET", "/api/patients");
+        setOnline(true);
+
+        const json = JSON.stringify(data);
+        if (json === lastJson && !options.force) return;
+        lastJson = json;
+
+        const before = new Set(
+          patients.filter(p => getStatus(p) === "CRITICAL").map(p => p.id)
+        );
+
+        patients = data;
+
+        if (loaded && options.announce) {
+          const newlyCritical = patients.filter(
+            p => getStatus(p) === "CRITICAL" && !before.has(p.id)
+          );
+          if (newlyCritical.length) {
+            showAlert("Critical patient: " + newlyCritical.map(p => p.name).join(", "));
+          }
+        }
+        loaded = true;
+
+        renderStats();
+        refreshAddBedSelect();
+        refreshIdHint();
+
+        // Do not wipe what someone is typing in an open edit panel
+        if (openEdits.size === 0 || options.force) renderList();
+      } catch (e) {
+        setOnline(false);
+      }
+    }
+
+    /* ---------- Helpers ---------- */
+
+    function esc(value) {
+      return String(value).replace(/[&<>"']/g, ch => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[ch]));
+    }
+
+    function formatTime(iso) {
+      if (!iso) return "";
+      const d = new Date(iso);
+      if (isNaN(d)) return "";
+      return d.toLocaleString([], {
+        day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"
+      });
+    }
+
+    /* ---------- Roles ---------- */
+
+    function chooseRole(selectedRole) {
+      role = selectedRole;
+      try { localStorage.setItem(ROLE_KEY, role); } catch (e) {}
+      $("roleLabel").textContent = "Signed in as: " + role;
+      $("gate").classList.add("hidden");
+      openEdits.clear();
+      applyRole();
+      render();
+      syncPatients({ force: true });
+    }
+
+    function openRoleGate() {
+      $("gate").classList.remove("hidden");
+    }
+
+    function applyRole() {
+      const isNurse = role === "Nurse";
+      const isDoctor = role === "Doctor";
+
+      $("addCard").classList.toggle("hidden", !isNurse);
+
+      const note = $("roleNote");
+      if (isNurse) {
+        note.textContent = "Nurse: add patients, update vital signs, manage beds and discharge.";
+      } else if (isDoctor) {
+        note.textContent = "Doctor: readings are view-only. You can write or edit the diagnosis.";
+      } else {
+        note.textContent = "Please choose a role to continue.";
+      }
+    }
+
+    $("doctorBtn").addEventListener("click", () => chooseRole("Doctor"));
+    $("nurseBtn").addEventListener("click", () => chooseRole("Nurse"));
+    $("switchBtn").addEventListener("click", openRoleGate);
+
+    /* ---------- Status ---------- */
+
+    function getStatus(p) {
+      if (
+        p.oxygen < 90 ||
+        p.heartRate > 130 || p.heartRate < 50 ||
+        p.temperature >= 39 || p.temperature < 35 ||
+        p.bloodPressure >= 180 || p.bloodPressure < 80
+      ) {
+        return "CRITICAL";
+      }
+
+      if (
+        p.oxygen < 95 ||
+        p.heartRate > 100 || p.heartRate < 60 ||
+        p.temperature > 37.5 ||
+        p.bloodPressure >= 140 || p.bloodPressure < 90
+      ) {
+        return "WARNING";
+      }
+
+      return "NORMAL";
+    }
+
+    /* ---------- Beds & IDs ---------- */
+
+    function freeBeds(exceptPatientId) {
+      const taken = patients
+        .filter(p => p.bed && p.id !== exceptPatientId)
+        .map(p => p.bed);
+      return BEDS.filter(b => !taken.includes(b));
+    }
+
+    function bedOptions(selected, exceptPatientId) {
+      let html = `<option value="0">No bed</option>`;
+      freeBeds(exceptPatientId).forEach(b => {
+        html += `<option value="${b}" ${b === selected ? "selected" : ""}>Bed ${b}</option>`;
+      });
+      return html;
+    }
+
+    function refreshAddBedSelect() {
+      const current = Number($("bed").value) || 0;
+      $("bed").innerHTML = bedOptions(current, null);
+    }
+
+    function nextFreeId() {
+      const used = new Set(patients.map(p => p.id));
+      let n = 1;
+      while (used.has(n)) n++;
+      return n;
+    }
+
+    function refreshIdHint() {
+      $("idHint").textContent = "Next free ID: " + nextFreeId();
+    }
+
+    /* ---------- Alerts ---------- */
+
+    function showAlert(text, type) {
+      const box = $("liveAlert");
+      box.className = "live-alert" + (type === "ok" ? " ok" : "");
+      box.innerHTML = `<span class="alert-lamp"></span><span>${esc(text)}</span>`;
+      clearTimeout(alertTimer);
+      alertTimer = setTimeout(() => box.classList.add("hidden"), type === "ok" ? 7000 : 5000);
+    }
+
+    function setMessage(text, ok) {
+      const m = $("message");
+      m.textContent = text;
+      m.classList.toggle("ok", !!ok);
+    }
+
+    /* ---------- Render ---------- */
+
+    function renderStats() {
+      const free = freeBeds(null);
+      const critical = patients.filter(p => getStatus(p) === "CRITICAL").length;
+
+      $("totalPatients").textContent = patients.length;
+      $("totalBeds").textContent = BEDS.length;
+      $("availableBeds").textContent = free.length;
+      $("occupiedBeds").textContent = BEDS.length - free.length;
+      $("criticalPatients").textContent = critical;
+
+      $("availableBedText").textContent =
+        free.length + (free.length === 1 ? " bed available" : " beds available");
+
+      $("availableBedNumbers").innerHTML = free.length
+        ? free.map(b => `<span class="bed-number">${b}</span>`).join("")
+        : `<span class="bed-number no-beds">No beds</span>`;
+    }
+
+    function patientCard(p) {
+      const status = getStatus(p);
+      const isNurse = role === "Nurse";
+      const isDoctor = role === "Doctor";
+      const isOpen = openEdits.has(p.id);
+
+      const diagnosisText = p.diagnosis
+        ? esc(p.diagnosis)
+        : `<span class="pending">Awaiting diagnosis</span>`;
+
+      const bedText = p.bed ? "Bed " + p.bed : "No bed";
+
+      const alertHtml = status === "CRITICAL"
+        ? `<span class="critical-alert"><span class="alert-lamp"></span>Critical alert</span>`
+        : "";
+
+      const updatedHtml = p.updatedBy
+        ? `<div class="patient-updated">Updated by ${esc(p.updatedBy)} • ${esc(formatTime(p.updatedAt))}</div>`
+        : "";
+
+      let actions = "";
+      let editPanel = "";
+
+      if (isNurse) {
+        actions = `
+          <button class="btn soft" data-action="toggle" data-id="${p.id}">
+            ${isOpen ? "Close" : "Edit Readings"}
+          </button>
+          <button class="btn danger" data-action="discharge" data-id="${p.id}">Discharge</button>`;
+
+        editPanel = `
+          <div class="edit ${isOpen ? "open" : ""}">
+            <div class="grid">
+              <div>
+                <label>Temperature °C</label>
+                <input id="t-${p.id}" type="number" step="0.1" value="${p.temperature}" />
+              </div>
+              <div>
+                <label>Heart Rate BPM</label>
+                <input id="h-${p.id}" type="number" value="${p.heartRate}" />
+              </div>
+              <div>
+                <label>SpO2 %</label>
+                <input id="o-${p.id}" type="number" value="${p.oxygen}" />
+              </div>
+              <div>
+                <label>Blood Pressure</label>
+                <input id="b-${p.id}" type="number" value="${p.bloodPressure}" />
+              </div>
+              <div class="full">
+                <label>Bed</label>
+                <select id="bed-${p.id}">${bedOptions(p.bed, p.id)}</select>
+              </div>
+            </div>
+            <button class="btn primary full-btn" data-action="saveVitals" data-id="${p.id}"
+              style="margin-top: 10px;">Save Readings</button>
+            <div class="message" id="msg-${p.id}"></div>
+          </div>`;
+      } else if (isDoctor) {
+        actions = `
+          <button class="btn soft" data-action="toggle" data-id="${p.id}">
+            ${isOpen ? "Close" : (p.diagnosis ? "Edit Diagnosis" : "Add Diagnosis")}
+          </button>`;
+
+        editPanel = `
+          <div class="edit ${isOpen ? "open" : ""}">
+            <label>Diagnosis</label>
+            <input id="d-${p.id}" type="text" value="${esc(p.diagnosis)}" placeholder="Medical diagnosis" />
+            <button class="btn primary full-btn" data-action="saveDiagnosis" data-id="${p.id}"
+              style="margin-top: 10px;">Save Diagnosis</button>
+            <div class="message" id="msg-${p.id}"></div>
+          </div>`;
+      }
+
+      return `
+        <article class="card patient">
+          <div class="patient-head">
+            <div>
+              <div class="patient-name">
+                #${p.id} • ${esc(p.name)}${alertHtml}
+              </div>
+              <div class="patient-sub">
+                Age ${p.age} • ${diagnosisText} • ${bedText}
+              </div>
+              ${updatedHtml}
+            </div>
+            <span class="badge ${status}">${status}</span>
+          </div>
+
+          <div class="vitals">
+            <div class="vital"><span>Temp</span><b>${p.temperature}°C</b></div>
+            <div class="vital"><span>HR</span><b>${p.heartRate}</b></div>
+            <div class="vital"><span>SpO2</span><b>${p.oxygen}%</b></div>
+            <div class="vital"><span>BP</span><b>${p.bloodPressure}</b></div>
+          </div>
+
+          <div class="actions">${actions}</div>
+          ${editPanel}
+        </article>`;
+    }
+
+    function renderList() {
+      if (!loaded) return;
+
+      const q = $("search").value.trim().toLowerCase();
+
+      const list = patients.filter(p => {
+        const matchesFilter = activeFilter === "ALL" || getStatus(p) === activeFilter;
+        const matchesSearch =
+          !q ||
+          p.name.toLowerCase().includes(q) ||
+          (p.diagnosis || "").toLowerCase().includes(q);
+        return matchesFilter && matchesSearch;
+      });
+
+      $("resultCount").textContent = list.length + (list.length === 1 ? " patient" : " patients");
+
+      $("patientList").innerHTML = list.length
+        ? list.map(patientCard).join("")
+        : `<div class="empty">No patients found.</div>`;
+    }
+
+    function render() {
+      renderStats();
+      refreshAddBedSelect();
+      refreshIdHint();
+      renderList();
+    }
+
+    /* ---------- Nurse: add patient ---------- */
+
+    function readNumber(id) {
+      const raw = $(id).value.trim();
+      return raw === "" ? NaN : Number(raw);
+    }
+
+    function validVitals(v) {
+      if ([v.temperature, v.heartRate, v.oxygen, v.bloodPressure].some(Number.isNaN)) {
+        return "Please fill in all vital signs.";
+      }
+      if (v.temperature < 25 || v.temperature > 45) return "Temperature must be between 25 and 45 °C.";
+      if (v.heartRate < 20 || v.heartRate > 250) return "Heart rate must be between 20 and 250 BPM.";
+      if (v.oxygen < 40 || v.oxygen > 100) return "SpO2 must be between 40 and 100%.";
+      if (v.bloodPressure < 30 || v.bloodPressure > 300) return "Blood pressure must be between 30 and 300.";
+      return "";
+    }
+
+    $("addBtn").addEventListener("click", async () => {
+      if (role !== "Nurse") return;
+
+      const id = readNumber("patientId");
+      const age = readNumber("age");
+      const name = $("name").value.trim();
+      const bed = Number($("bed").value) || 0;
+
+      const vitals = {
+        temperature: readNumber("temperature"),
+        heartRate: readNumber("heartRate"),
+        oxygen: readNumber("oxygen"),
+        bloodPressure: readNumber("bloodPressure")
+      };
+
+      if (Number.isNaN(id) || id < 1 || !Number.isInteger(id)) {
+        return setMessage("Please enter a valid patient ID.");
+      }
+      if (patients.some(p => p.id === id)) {
+        return setMessage("This patient ID already exists.");
+      }
+      if (!name) {
+        return setMessage("Please enter the patient name.");
+      }
+      if (Number.isNaN(age) || age < 1 || age > 130) {
+        return setMessage("Please enter a valid age.");
+      }
+      if (bed && !freeBeds(null).includes(bed)) {
+        return setMessage("This bed is already occupied.");
+      }
+
+      const vitalsError = validVitals(vitals);
+      if (vitalsError) return setMessage(vitalsError);
+
+      const btn = $("addBtn");
+      btn.disabled = true;
+      setMessage("Saving...", true);
+
+      try {
+        await api("POST", "/api/patients", { id, name, age, bed, ...vitals });
+
+        $("patientId").value = "";
+        $("age").value = "";
+        $("name").value = "";
+        $("temperature").value = 37;
+        $("heartRate").value = 80;
+        $("oxygen").value = 98;
+        $("bloodPressure").value = 120;
+
+        setMessage("Patient added successfully.", true);
+        setTimeout(() => setMessage(""), 2500);
+
+        await syncPatients({ force: true });
+
+        const added = patients.find(p => p.id === id);
+        if (added && getStatus(added) === "CRITICAL") {
+          showAlert("Critical patient: " + added.name);
+        }
+      } catch (err) {
+        setMessage(err.message);
+        syncPatients({ force: true }); // refresh in case someone else took the bed/ID
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    /* ---------- Discharge confirmation ---------- */
+
+    function askDischarge(patient) {
+      pendingDischargeId = patient.id;
+      const bedPart = patient.bed
+        ? `Bed ${patient.bed} will become available and `
+        : "";
+      $("confirmText").textContent =
+        `${patient.name} (ID #${patient.id}) will be removed. ` +
+        `${bedPart}ID #${patient.id} will be free to use again.`;
+      $("confirmGate").classList.remove("hidden");
+    }
+
+    function closeConfirm() {
+      pendingDischargeId = null;
+      $("confirmGate").classList.add("hidden");
+    }
+
+    $("confirmNo").addEventListener("click", closeConfirm);
+
+    $("confirmYes").addEventListener("click", async () => {
+      const id = pendingDischargeId;
+      const patient = patients.find(p => p.id === id);
+      closeConfirm();
+      if (!patient || role !== "Nurse") return;
+
+      try {
+        await api("DELETE", "/api/patients/" + id);
+        openEdits.delete(id);
+        await syncPatients({ force: true });
+
+        const bedPart = patient.bed ? `Bed ${patient.bed} is now available • ` : "";
+        showAlert(
+          `${patient.name} discharged • ${bedPart}ID #${patient.id} is now free`,
+          "ok"
+        );
+      } catch (err) {
+        openEdits.delete(id);
+        await syncPatients({ force: true });
+        showAlert(err.message);
+      }
+    });
+
+    /* ---------- List actions (event delegation) ---------- */
+
+    function setCardMessage(id, text, ok) {
+      const m = $("msg-" + id);
+      if (!m) return;
+      m.textContent = text;
+      m.classList.toggle("ok", !!ok);
+    }
+
+    $("patientList").addEventListener("click", async event => {
+      const btn = event.target.closest("button[data-action]");
+      if (!btn) return;
+
+      const id = Number(btn.dataset.id);
+      const action = btn.dataset.action;
+      const patient = patients.find(p => p.id === id);
+      if (!patient) return;
+
+      if (action === "toggle") {
+        if (openEdits.has(id)) openEdits.delete(id);
+        else openEdits.add(id);
+        renderList();
+        return;
+      }
+
+      /* Nurse: save readings + bed */
+      if (action === "saveVitals" && role === "Nurse") {
+        if (["t-", "h-", "o-", "b-"].some(k => $(k + id).value.trim() === "")) {
+          return setCardMessage(id, "Please fill in all vital signs.");
+        }
+
+        const vitals = {
+          temperature: Number($("t-" + id).value),
+          heartRate: Number($("h-" + id).value),
+          oxygen: Number($("o-" + id).value),
+          bloodPressure: Number($("b-" + id).value)
+        };
+
+        const error = validVitals(vitals);
+        if (error) return setCardMessage(id, error);
+
+        const bed = Number($("bed-" + id).value) || 0;
+        if (bed && !freeBeds(id).includes(bed)) {
+          return setCardMessage(id, "This bed is already occupied.");
+        }
+
+        const wasCritical = getStatus(patient) === "CRITICAL";
+        btn.disabled = true;
+
+        try {
+          await api("PATCH", "/api/patients/" + id + "/vitals", { ...vitals, bed });
+          openEdits.delete(id);
+          await syncPatients({ force: true });
+
+          const updated = patients.find(p => p.id === id);
+          if (updated && !wasCritical && getStatus(updated) === "CRITICAL") {
+            showAlert("Critical patient: " + updated.name);
+          }
+        } catch (err) {
+          btn.disabled = false;
+          setCardMessage(id, err.message);
+          syncPatients(); // refresh in the background (keeps the open panel)
+        }
+        return;
+      }
+
+      /* Nurse: discharge (asks for confirmation first) */
+      if (action === "discharge" && role === "Nurse") {
+        askDischarge(patient);
+        return;
+      }
+
+      /* Doctor: save diagnosis only */
+      if (action === "saveDiagnosis" && role === "Doctor") {
+        const value = $("d-" + id).value.trim();
+        if (!value) {
+          return setCardMessage(id, "Please write a diagnosis.");
+        }
+
+        btn.disabled = true;
+
+        try {
+          await api("PATCH", "/api/patients/" + id + "/diagnosis", { diagnosis: value });
+          openEdits.delete(id);
+          await syncPatients({ force: true });
+        } catch (err) {
+          btn.disabled = false;
+          setCardMessage(id, err.message);
+        }
+      }
+    });
+
+    /* ---------- Search & filters ---------- */
+
+    $("search").addEventListener("input", renderList);
+
+    document.querySelectorAll(".filter").forEach(btn => {
+      btn.addEventListener("click", () => {
+        activeFilter = btn.dataset.filter;
+        document.querySelectorAll(".filter").forEach(b =>
+          b.classList.toggle("active", b === btn)
+        );
+        renderList();
+      });
+    });
+
+    /* ---------- Live updates ---------- */
+
+    setInterval(() => syncPatients({ announce: true }), POLL_MS);
+
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) syncPatients({ announce: true });
+    });
+
+    window.addEventListener("online", () => syncPatients({ announce: true }));
+
+    /* ---------- Start ---------- */
+
+    applyRole();
+    renderStats();
+    refreshIdHint();
+
+    if (role === "Doctor" || role === "Nurse") {
+      chooseRole(role);
+    } else {
+      role = "";
+      openRoleGate();
+    }
+  </script>
+</body>
+</html>

@@ -177,7 +177,7 @@ public:
 
     void save(const string& file = "icu_simple.txt") const {
         ofstream out(file);
-        if (!out) return;
+        if (!out) return;4
         out << patients.size() << "\n";
         for (const auto& p : patients) {
             Vitals v = p.getVitals();
